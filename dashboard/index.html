@@ -11,15 +11,17 @@
   :root{ --gold:#c9a227; --gold2:#e8c766; --bg:#0d0d0d; --card:#161616; --line:#2a2a2a; --txt:#f2ead8; --mut:#a89f83; --red:#7a0101; }
   *{ box-sizing:border-box; }
   body{ margin:0; background:var(--bg); color:var(--txt); font-family:'Tajawal',sans-serif; }
-  header{ background:#000; border-bottom:1px solid var(--gold); padding:16px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header{ background:#000; border-bottom:1px solid var(--gold); padding:14px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; position:sticky; top:0; z-index:10; }
   header .logo{ width:52px; height:52px; border-radius:50%; border:2px solid var(--gold); object-fit:cover; }
+  header .titles{ flex:1; min-width:200px; }
   header h1{ font-family:'Amiri',serif; margin:0; font-size:26px; color:var(--gold2); }
   header p{ margin:2px 0 0; color:var(--mut); font-size:14px; }
-  header a{ color:var(--gold2); }
+  header p a{ color:var(--gold2); }
   .wrap{ max-width:980px; margin:0 auto; padding:20px; }
   .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
   .card h2{ margin:0 0 12px; font-size:19px; color:var(--gold2); }
   .card p{ color:var(--mut); font-size:14px; line-height:1.8; margin:6px 0; }
+  .card p b{ color:var(--txt); }
   label{ display:block; font-size:13px; color:var(--mut); margin:12px 0 4px; }
   input[type=text], input[type=number], input[type=password], select, textarea{ width:100%; background:#0a0a0a; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 12px; font-family:inherit; font-size:15px; }
   input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold); }
@@ -53,116 +55,240 @@
   .stat span{ font-size:12px; color:var(--mut); }
   .foot{ color:var(--mut); font-size:13px; text-align:center; padding:10px 0 30px; line-height:1.9; }
   .foot a{ color:var(--gold2); }
+  .auth-wrap{ max-width:520px; margin:40px auto; }
+  .auth-wrap .logo-big{ display:block; width:110px; height:110px; border-radius:50%; border:3px solid var(--gold); object-fit:cover; margin:0 auto 16px; }
+  .auth-wrap h2{ text-align:center; }
+  .hidden{ display:none !important; }
+  ol.steps{ color:var(--mut); font-size:14px; line-height:2; padding-right:20px; }
+  ol.steps b{ color:var(--txt); }
 </style>
 </head>
 <body>
 <header>
   <img class="logo" src="../assets/logo.jpg" alt="أبا القاسم" onerror="this.style.display='none'">
-  <div>
+  <div class="titles">
     <h1>لوحة تحكم أبا القاسم</h1>
-    <p>تعديل المنتجات والأسعار والستوك ورقم الواتساب — والنشر بيحدّث الموقع العام خلال دقيقة. <a href="../" target="_blank">فتح الموقع العام ↗</a></p>
+    <p>تعديل المنتجات والأسعار والستوك ورقم الواتساب — <a href="../" target="_blank">فتح الموقع العام ↗</a></p>
   </div>
+  <button class="btn-gold hidden" id="publishBtn" type="button">🚀 نشر على GitHub</button>
+  <button class="btn-ghost hidden" id="logoutBtn" type="button">تسجيل الخروج</button>
 </header>
 
 <div class="wrap">
 
-  <div class="card" id="tokenCard">
-    <h2>🔑 توكن GitHub</h2>
-    <p>النشر من هنا بيتم مباشرة على ريبو <b>idrissahmed0150-byte/perfume</b> عن طريق GitHub API، وده محتاج توكن خاص بيك. التوكن بيتحفظ في المتصفح ده بس ومبيتبعتش لأي حد غير GitHub.</p>
-    <p>طريقة عمله (دقيقة واحدة): GitHub ← صورة حسابك ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token ← اختار ريبو <b>perfume</b> بس ← صلاحية <b>Contents: Read and write</b> ← انسخ التوكن والصقه هنا.</p>
-    <label>التوكن</label>
-    <input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off">
-    <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
-      <button class="btn-gold" id="saveTokenBtn" type="button">حفظ التوكن</button>
-      <button class="btn-ghost" id="testTokenBtn" type="button">اختبار الاتصال</button>
-      <span id="tokenState" style="align-self:center;"></span>
-    </div>
-  </div>
+  <!-- ===== شاشة الدخول / الإعداد ===== -->
+  <div id="authView" class="auth-wrap">
+    <div class="card">
+      <img class="logo-big" src="../assets/logo.jpg" alt="أبا القاسم" onerror="this.style.display='none'">
+      <h2 id="authTitle">تسجيل الدخول</h2>
+      <p style="text-align:center;">الداشبورد دي للأدمن بس — سجّل دخولك عشان تعدّل الكتالوج.</p>
 
-  <div class="card">
-    <h2>نظرة سريعة</h2>
-    <div class="summary">
-      <div class="stat"><b id="stCount">–</b><span>عطر</span></div>
-      <div class="stat"><b id="stStock">–</b><span>إجمالي المخزون</span></div>
-      <div class="stat"><b id="stLow">–</b><span>كمية منخفضة / نافدة</span></div>
-      <div class="stat"><b id="stTrial">–</b><span>سعر عبوة التجربة</span></div>
-    </div>
-    <p id="loadState">جارٍ تحميل الكتالوج…</p>
-  </div>
-
-  <div class="card">
-    <h2>عبوة التجربة + رقم الواتساب</h2>
-    <div class="row">
-      <div>
-        <label>سعر عبوة التجربة (10 مل) — جنيه</label>
-        <input type="number" id="trialPrice" min="0" step="1">
+      <!-- تسجيل دخول -->
+      <div id="signinBox">
+        <label>كلمة سر الأدمن</label>
+        <input type="password" id="adminPass" placeholder="اكتب كلمة السر" autocomplete="current-password">
+        <div style="margin-top:14px;"><button class="btn-gold" id="signinBtn" type="button" style="width:100%;">دخول</button></div>
+        <div id="signinErr" class="status err"></div>
       </div>
-      <div>
-        <label>رقم الواتساب للطلبات (بالكود الدولي من غير +)</label>
-        <input type="text" id="waNumber" placeholder="201158206753" inputmode="numeric">
+
+      <!-- إعداد أول مرة -->
+      <div id="setupBox" class="hidden">
+        <p><b>إعداد الدخول لأول مرة</b> — هتختار كلمة سر للأدمن، والصفحة هتشفّر بيها مفتاح النشر وتحفظه في الريبو. بعد كده الدخول بيبقى بكلمة السر بس، من أي جهاز.</p>
+        <label>اختار كلمة سر للأدمن (8 حروف على الأقل — خليها قوية، هي مفتاح كل حاجة)</label>
+        <input type="password" id="newPass" placeholder="كلمة سر جديدة" autocomplete="new-password">
+        <label>أكّد كلمة السر</label>
+        <input type="password" id="newPass2" placeholder="اكتبها تاني" autocomplete="new-password">
+        <label>توكن GitHub (مرة واحدة بس في الإعداد)</label>
+        <input type="password" id="patInput" placeholder="github_pat_..." autocomplete="off">
+        <ol class="steps">
+          <li>افتح GitHub ← صورة حسابك ← <b>Settings</b></li>
+          <li><b>Developer settings</b> ← <b>Personal access tokens</b> ← <b>Fine-grained tokens</b> ← <b>Generate new token</b></li>
+          <li>اختار ريبو <b>perfume</b> بس، وفعّل صلاحية <b>Contents: Read and write</b></li>
+          <li>انسخ التوكن والصقه هنا — هو مش بيتخزن غير مشفّر بكلمة السر بتاعتك</li>
+        </ol>
+        <div style="margin-top:14px;"><button class="btn-gold" id="setupBtn" type="button" style="width:100%;">إنشاء الدخول</button></div>
+        <div id="setupErr" class="status err"></div>
       </div>
     </div>
   </div>
 
-  <div id="products"></div>
+  <!-- ===== الداشبورد ===== -->
+  <div id="appView" class="hidden">
+    <div id="saveStatus" class="status" style="text-align:center;"></div>
 
-  <div class="card">
-    <h2>➕ إضافة عطر جديد</h2>
-    <div class="row">
-      <div><label>الاسم بالعربي</label><input type="text" id="newName" placeholder="مثال: مسك الطهارة"></div>
-      <div><label>الاسم اللاتيني</label><input type="text" id="newLatin" placeholder="MUSK"></div>
-    </div>
-    <div class="row3">
-      <div><label>التصنيف</label>
-        <select id="newCat"><option value="men">رجالي</option><option value="women">نسائي</option><option value="oriental">شرقي وعود</option></select>
+    <div class="card">
+      <h2>نظرة سريعة</h2>
+      <div class="summary">
+        <div class="stat"><b id="stCount">–</b><span>عطر</span></div>
+        <div class="stat"><b id="stStock">–</b><span>إجمالي المخزون</span></div>
+        <div class="stat"><b id="stLow">–</b><span>كمية منخفضة / نافدة</span></div>
+        <div class="stat"><b id="stTrial">–</b><span>سعر عبوة التجربة</span></div>
       </div>
-      <div><label>سعر 50 مل</label><input type="number" id="newP50" min="0" step="1"></div>
-      <div><label>سعر 100 مل</label><input type="number" id="newP100" min="0" step="1"></div>
+      <p id="loadState">جارٍ تحميل الكتالوج…</p>
     </div>
-    <div><label>الكمية (ستوك)</label><input type="number" id="newStock" min="0" step="1" value="20"></div>
-    <div style="margin-top:14px;"><button class="btn-gold" id="addBtn" type="button">إضافة العطر</button></div>
-  </div>
 
-  <div class="card" style="text-align:center;">
-    <button class="btn-gold" id="saveBtn" type="button" style="font-size:18px; padding:14px 34px;">🚀 نشر التعديلات على GitHub</button>
-    <div id="saveStatus" class="status"></div>
-    <p>النشر بيرفع <b>products.json</b> وأي صور جديدة للريبو، والموقع العام بيتحدّث خلال حوالي دقيقة.</p>
+    <div class="card">
+      <h2>عبوة التجربة + رقم الواتساب</h2>
+      <div class="row">
+        <div>
+          <label>سعر عبوة التجربة (10 مل) — جنيه</label>
+          <input type="number" id="trialPrice" min="0" step="1">
+        </div>
+        <div>
+          <label>رقم الواتساب للطلبات (بالكود الدولي من غير +)</label>
+          <input type="text" id="waNumber" placeholder="201158206753" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+
+    <div id="products"></div>
+
+    <div class="card">
+      <h2>➕ إضافة عطر جديد</h2>
+      <div class="row">
+        <div><label>الاسم بالعربي</label><input type="text" id="newName" placeholder="مثال: مسك الطهارة"></div>
+        <div><label>الاسم اللاتيني</label><input type="text" id="newLatin" placeholder="MUSK"></div>
+      </div>
+      <div class="row3">
+        <div><label>التصنيف</label>
+          <select id="newCat"><option value="men">رجالي</option><option value="women">نسائي</option><option value="oriental">شرقي وعود</option></select>
+        </div>
+        <div><label>سعر 50 مل</label><input type="number" id="newP50" min="0" step="1"></div>
+        <div><label>سعر 100 مل</label><input type="number" id="newP100" min="0" step="1"></div>
+      </div>
+      <div><label>الكمية (ستوك)</label><input type="number" id="newStock" min="0" step="1" value="20"></div>
+      <div style="margin-top:14px;"><button class="btn-gold" id="addBtn" type="button">إضافة العطر</button></div>
+    </div>
   </div>
 
 </div>
 
 <div class="foot">
-  لوحة تحكم أبا القاسم — الصفحة دي مفتوحة للكل، لكن النشر محتاج التوكن بتاع صاحب الريبو.<br>
+  لوحة تحكم أبا القاسم — للأدمن بس.<br>
   الموقع العام: <a href="../">idrissahmed0150-byte.github.io/perfume</a>
 </div>
 
 <script>
 const OWNER = 'idrissahmed0150-byte', REPO = 'perfume', BRANCH = 'main';
+const ADMIN_LOGIN = 'idrissahmed0150-byte';
+const AUTH_PATH = 'dashboard/auth.json';
+const AUTH_RAW_URL = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/' + AUTH_PATH;
+
+let pat = null;        // GitHub token, in memory only, never saved in plain text
 let catalog = null;
-let pendingImages = {}; // id -> {ext, b64, name}
-let token = localStorage.getItem('aq_token') || '';
+let pendingImages = {}; // id -> {ext, b64, preview}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const b64encodeUnicode = str => btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,(m,p)=>String.fromCharCode('0x'+p)));
-const b64decodeUnicode = b64 => decodeURIComponent(Array.prototype.map.call(atob(b64), c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));
 const stockOf = q => q === 0 ? 'out' : q <= 5 ? 'low' : 'in';
-const stockLabel = s => s === 'out' ? 'نفدت الكمية' : s === 'low' ? 'كمية محدودة' : 'متوفر';
 
-function setTokenState(html){ $('tokenState').innerHTML = html; }
+/* ---------- crypto: PBKDF2 + AES-GCM (WebCrypto, HTTPS only) ---------- */
+function b64encodeBytes(bytes){ let s=''; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s); }
+function b64decodeBytes(b64){ const s=atob(b64); const a=new Uint8Array(s.length); for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i); return a; }
+async function deriveKey(password, salt){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:200000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptToken(token, password){
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(password, salt);
+  const data = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(token));
+  return { v:1, salt:b64encodeBytes(salt), iv:b64encodeBytes(iv), data:b64encodeBytes(new Uint8Array(data)) };
+}
+async function decryptToken(blob, password){
+  const key = await deriveKey(password, b64decodeBytes(blob.salt));
+  const data = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64decodeBytes(blob.iv)}, key, b64decodeBytes(blob.data));
+  return new TextDecoder().decode(data);
+}
 
+/* ---------- GitHub API (authenticated with the in-memory token) ---------- */
 async function gh(path, method, body){
   const r = await fetch('https://api.github.com' + path, {
     method: method || 'GET',
-    headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
+    headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error((data && data.message) || ('HTTP ' + r.status));
   return data;
 }
+async function ghPutFile(path, b64content, message){
+  let sha = null;
+  try{ const cur = await gh('/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH); sha = cur.sha; }catch(e){ sha = null; }
+  const body = { message, content: b64content, branch: BRANCH };
+  if(sha) body.sha = sha;
+  return gh('/repos/' + OWNER + '/' + REPO + '/contents/' + path, 'PUT', body);
+}
 
-async function load(){
+/* ---------- auth ---------- */
+async function fetchAuthBlob(){
+  const r = await fetch(AUTH_RAW_URL + '?v=' + Date.now(), { cache: 'no-store' });
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function boot(){
+  try{
+    const blob = await fetchAuthBlob();
+    if(!blob){ $('signinBox').classList.add('hidden'); $('setupBox').classList.remove('hidden'); $('authTitle').textContent = 'إعداد الدخول'; }
+  }catch(e){
+    $('signinErr').textContent = 'تعذّر تحميل إعدادات الدخول: ' + e.message;
+  }
+}
+function showApp(){
+  $('authView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  $('publishBtn').classList.remove('hidden');
+  $('logoutBtn').classList.remove('hidden');
+  loadCatalog();
+}
+$('signinBtn').addEventListener('click', async () => {
+  const pass = $('adminPass').value;
+  if(!pass){ $('signinErr').textContent = 'اكتب كلمة السر.'; return; }
+  $('signinBtn').disabled = true; $('signinErr').textContent = '';
+  try{
+    const blob = await fetchAuthBlob();
+    if(!blob){ $('signinErr').textContent = 'الدخول مش متأسس لسه — اعمل إعداد أول مرة.'; return; }
+    let token;
+    try{ token = await decryptToken(blob, pass); }
+    catch(e){ $('signinErr').textContent = 'كلمة السر غلط.'; return; }
+    pat = token;
+    const me = await gh('/user');
+    if(me.login !== ADMIN_LOGIN) throw new Error('الحساب ده مش الأدمن.');
+    showApp();
+  }catch(e){
+    $('signinErr').textContent = 'تعذّر الدخول: ' + e.message;
+  }finally{ $('signinBtn').disabled = false; }
+});
+$('adminPass').addEventListener('keydown', e => { if(e.key === 'Enter') $('signinBtn').click(); });
+$('setupBtn').addEventListener('click', async () => {
+  const p1 = $('newPass').value, p2 = $('newPass2').value, token = $('patInput').value.trim();
+  const err = $('setupErr'); err.textContent = '';
+  if(p1.length < 8){ err.textContent = 'كلمة السر لازم تكون 8 حروف على الأقل.'; return; }
+  if(p1 !== p2){ err.textContent = 'كلمتا السر مش متطابقين.'; return; }
+  if(!token){ err.textContent = 'الصق توكن GitHub.'; return; }
+  if(!/^ghp_|^github_pat_/.test(token)){ err.textContent = 'التوكن مش شكله صح — لازم يبدأ بـ github_pat_ أو ghp_.'; return; }
+  $('setupBtn').disabled = true;
+  try{
+    const blob = await encryptToken(token, p1);
+    const savedPat = token;
+    pat = token;
+    await ghPutFile(AUTH_PATH, b64encodeUnicode(JSON.stringify(blob)), 'إعداد دخول الأدمن');
+    const me = await gh('/user');
+    if(me.login !== ADMIN_LOGIN) throw new Error('التوكن ده مش لحساب الأدمن.');
+    pat = savedPat;
+    showApp();
+  }catch(e){
+    err.textContent = 'الإعداد فشل: ' + e.message;
+    pat = null;
+  }finally{ $('setupBtn').disabled = false; }
+});
+$('logoutBtn').addEventListener('click', () => { pat = null; location.reload(); });
+
+/* ---------- catalog ---------- */
+async function loadCatalog(){
   try{
     const r = await fetch('../products.json', { cache: 'no-store' });
     if(!r.ok) throw new Error('HTTP ' + r.status);
@@ -173,7 +299,6 @@ async function load(){
     $('loadState').innerHTML = '<span class="pill pill-err">تعذّر تحميل products.json — ' + esc(e.message) + '</span>';
   }
 }
-
 function render(){
   $('stCount').textContent = catalog.products.length;
   $('stStock').textContent = catalog.products.reduce((a,p)=>a + (+p.stockQty || 0), 0);
@@ -229,7 +354,6 @@ function render(){
       </div>`;
     host.appendChild(div);
   });
-
   host.querySelectorAll('input[type=file][data-img-for]').forEach(inp => {
     inp.addEventListener('change', () => {
       const f = inp.files && inp.files[0];
@@ -255,7 +379,6 @@ function render(){
     });
   });
 }
-
 function collect(){
   catalog.trial = catalog.trial || { name: 'عبوة التجربة', sizeMl: 10, price: 75 };
   catalog.trial.price = Math.max(0, parseInt($('trialPrice').value || '0', 10));
@@ -272,40 +395,25 @@ function collect(){
   });
   return catalog;
 }
-
 function setSaveStatus(msg, cls){ const el = $('saveStatus'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
-
 async function save(){
-  if(!token){ setSaveStatus('دخل التوكن الأول من فوق.', 'err'); return; }
-  const btn = $('saveBtn'); btn.disabled = true;
+  if(!pat){ setSaveStatus('سجّل دخولك الأول.', 'err'); return; }
+  const btn = $('publishBtn'); btn.disabled = true;
   try{
     const data = collect();
     setSaveStatus('جارٍ تجهيز الكتالوج…', 'run');
-    // 1) upload pending images
     for(const id of Object.keys(pendingImages)){
       const im = pendingImages[id];
       const path = 'assets/' + id + '.' + im.ext;
       setSaveStatus('جارٍ رفع صورة ' + id + '…', 'run');
-      let sha = null;
-      try{ const cur = await gh('/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH); sha = cur.sha; }catch(e){ sha = null; }
-      const body = { message: 'رفع صورة ' + id + ' من لوحة التحكم', content: im.b64, branch: BRANCH };
-      if(sha) body.sha = sha;
-      await gh('/repos/' + OWNER + '/' + REPO + '/contents/' + path, 'PUT', body);
+      await ghPutFile(path, im.b64, 'رفع صورة ' + id + ' من لوحة التحكم');
       const p = data.products.find(x => x.id === id);
       if(p) p.img = path;
     }
-    // 2) push products.json
     setSaveStatus('جارٍ رفع products.json…', 'run');
-    const cur = await gh('/repos/' + OWNER + '/' + REPO + '/contents/products.json?ref=' + BRANCH);
-    const json = JSON.stringify(data, null, 2);
-    await gh('/repos/' + OWNER + '/' + REPO + '/contents/products.json', 'PUT', {
-      message: 'تحديث الكتالوج من لوحة التحكم',
-      content: b64encodeUnicode(json),
-      sha: cur.sha,
-      branch: BRANCH
-    });
-    pendingImages = {};
     data.exportedAt = new Date().toISOString();
+    await ghPutFile('products.json', b64encodeUnicode(JSON.stringify(data, null, 2)), 'تحديث الكتالوج من لوحة التحكم');
+    pendingImages = {};
     catalog = data;
     render();
     setSaveStatus('اتنشر ✓ — الموقع العام هيتحدّث خلال حوالي دقيقة.', 'ok');
@@ -315,48 +423,27 @@ async function save(){
     btn.disabled = false;
   }
 }
-
-$('saveBtn').addEventListener('click', save);
-
-$('saveTokenBtn').addEventListener('click', () => {
-  token = $('tokenInput').value.trim();
-  if(!token){ setTokenState('<span class="pill pill-err">دخل التوكن الأول</span>'); return; }
-  localStorage.setItem('aq_token', token);
-  setTokenState('<span class="pill pill-ok">اتحفظ في المتصفح ده ✓</span>');
-});
-
-$('testTokenBtn').addEventListener('click', async () => {
-  if(!token){ setTokenState('<span class="pill pill-err">دخل التوكن الأول</span>'); return; }
-  setTokenState('جارٍ الاختبار…');
-  try{
-    const repo = await gh('/repos/' + OWNER + '/' + REPO);
-    setTokenState('<span class="pill pill-ok">التوكن شغال ✓ — واصل لريبو ' + esc(repo.full_name) + '</span>');
-  }catch(e){
-    setTokenState('<span class="pill pill-err">التوكن مش شغال: ' + esc(e.message) + '</span>');
-  }
-});
-
+$('publishBtn').addEventListener('click', save);
 $('addBtn').addEventListener('click', () => {
   const name = $('newName').value.trim();
   const latin = $('newLatin').value.trim();
   if(!name){ alert('اكتب اسم العطر'); return; }
   let id = (latin || name).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0, 20) || ('p' + Date.now());
   if(catalog.products.some(p => p.id === id)) id = id + Date.now().toString().slice(-4);
+  const stockQty = Math.max(0, parseInt($('newStock').value || '0', 10));
   catalog.products.push({
     id, name, latin: latin || name.toUpperCase(), cat: $('newCat').value,
     notes: '', forWho: '', badge: '',
     prices: { '50': Math.max(0, parseInt($('newP50').value || '0', 10)), '100': Math.max(0, parseInt($('newP100').value || '0', 10)) },
-    stockQty: Math.max(0, parseInt($('newStock').value || '0', 10)), stock: 'in', img: ''
+    stockQty, stock: stockOf(stockQty), img: ''
   });
-  catalog.products[catalog.products.length-1].stock = stockOf(catalog.products[catalog.products.length-1].stockQty);
   $('newName').value = ''; $('newLatin').value = ''; $('newP50').value = ''; $('newP100').value = '';
   render();
   window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
 });
 
 // init
-if(token){ $('tokenInput').value = token; setTokenState('<span class="pill pill-ok">في توكن محفوظ في المتصفح ده</span>'); }
-load();
+boot();
 </script>
 </body>
 </html>
