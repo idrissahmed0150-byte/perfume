@@ -79,10 +79,10 @@
       .foot-logo img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.38); }
       .brand .b-name { font-family: "Amiri", serif; font-weight: 700; font-size: 1.45rem; line-height: 1.4; color: var(--ink); white-space: nowrap; }
       .brand .b-sub { font-size: 0.74rem; line-height: 1.5; color: var(--gold); font-weight: 700; white-space: nowrap; }
-      .brand .b-sub .latin { font-size: 0.68rem; letter-spacing: 0.22em; }
+      .brand .b-sub .latin { font-size: 0.68rem; letter-spacing: 0.16em; }
       nav.main { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: 4px; }
       nav.main a {
-        text-decoration: none; font-weight: 500; font-size: 0.98rem;
+        text-decoration: none; font-weight: 500; font-size: 0.98rem; white-space: nowrap;
         padding: 8px 13px; border-radius: 999px; min-height: 2.25rem;
         display: inline-flex; align-items: center;
       }
@@ -99,9 +99,11 @@
         font-size: 0.8rem; font-weight: 800; padding-inline: 5px;
       }
       .cart-btn:hover .cart-count { background: #14100a; color: var(--gold-bright); }
+      .cart-count[hidden] { display: none; }
+      .cart-btn svg { flex-shrink: 0; }
       @media (max-width: 900px) {
-        .header-in { justify-content: space-between; }
-        nav.main { order: 3; flex-basis: 100%; margin-inline-start: 0; justify-content: center; }
+        .header-in { justify-content: space-between; row-gap: 4px; }
+        nav.main { order: 3; flex-basis: 100%; margin-inline-start: 0; justify-content: space-between; flex-wrap: nowrap; }
       }
       @media (max-width: 480px) {
         .brand-logo { width: 44px; height: 44px; }
@@ -109,7 +111,8 @@
         .brand .b-name { font-size: 1.28rem; }
         .brand .b-sub { font-size: 0.68rem; }
         .cart-btn { padding: 7px 13px; font-size: 0.9rem; }
-        nav.main a { padding: 7px 10px; font-size: 0.93rem; }
+        nav.main { flex-wrap: wrap; }
+        nav.main a { padding: 7px 6px; font-size: 0.86rem; }
       }
 
       /* ---------- Hero ---------- */
@@ -276,6 +279,8 @@
       .d-foot { border-top: 1px solid var(--line); padding: 18px 20px 22px; }
       .total { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; margin-bottom: 14px; }
       .checkout { width: 100%; }
+      .checkout.disabled { opacity: 0.45; pointer-events: none; }
+      .d-browse { align-self: center; }
       .d-note { font-size: 0.87rem; color: var(--ink-soft); text-align: center; margin: 10px 0 0; }
 
       .toast {
@@ -301,8 +306,9 @@
           <a href="#blend">التركيب المخصوص</a>
           <a href="#contact">تواصل معانا</a>
         </nav>
-        <button class="cart-btn" id="cartOpen" type="button" aria-haspopup="dialog">
-          🧺 السلة <span class="cart-count" id="cartCount">0</span>
+        <button class="cart-btn" id="cartOpen" type="button" aria-haspopup="dialog" aria-label="فتح سلة التسوق">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 12.2a1.5 1.5 0 0 1-1.5 1.3H8.1a1.5 1.5 0 0 1-1.5-1.3L5.5 8Z" /><path d="M8.8 10.5V6.8a3.2 3.2 0 0 1 6.4 0v3.7" /></svg>
+          السلة <span class="cart-count" id="cartCount" hidden>0</span>
         </button>
       </div>
     </header>
@@ -614,12 +620,19 @@
         var items = cartList();
         var count = items.reduce(function (s, i) { return s + i.qty; }, 0);
         var total = items.reduce(function (s, i) { return s + i.qty * i.price; }, 0);
-        document.getElementById("cartCount").textContent = count.toLocaleString("ar-EG");
+        var badge = document.getElementById("cartCount");
+        badge.textContent = count.toLocaleString("ar-EG");
+        badge.hidden = count === 0;
         document.getElementById("dTotal").textContent = fmt(total) + " جنيه";
         var box = document.getElementById("dItems");
         box.innerHTML = "";
         if (!items.length) {
-          box.innerHTML = '<p class="d-empty">السلة فاضية… اختار عطرك من المتجر وارجع هنا.</p>';
+          box.innerHTML = '<p class="d-empty">السلة فاضية… اختار عطرك من المتجر وارجع هنا.</p>' +
+            '<button type="button" class="btn btn-gold d-browse">تصفح العطور</button>';
+          box.querySelector(".d-browse").addEventListener("click", function () {
+            closeCart();
+            document.getElementById("shop").scrollIntoView({ behavior: "smooth" });
+          });
         }
         items.forEach(function (i) {
           var key = i.id + "|" + i.size;
@@ -647,11 +660,20 @@
           });
           box.appendChild(row);
         });
-        var lines = items.map(function (i) {
-          return "• " + i.name + " — " + i.size + " مل × " + i.qty + " = " + (i.price * i.qty) + " جنيه";
-        });
-        var msg = "أهلاً أبا القاسم، عاوز أطلب:\n" + lines.join("\n") + "\nالإجمالي: " + total + " جنيه";
-        document.getElementById("checkout").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg);
+        var co = document.getElementById("checkout");
+        if (!items.length) {
+          co.classList.add("disabled");
+          co.setAttribute("aria-disabled", "true");
+          co.removeAttribute("href");
+        } else {
+          var lines = items.map(function (i) {
+            return "• " + i.name + " — " + i.size + " مل × " + i.qty + " = " + (i.price * i.qty) + " جنيه";
+          });
+          var msg = "أهلاً أبا القاسم، عاوز أطلب:\n" + lines.join("\n") + "\nالإجمالي: " + total + " جنيه";
+          co.classList.remove("disabled");
+          co.removeAttribute("aria-disabled");
+          co.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg);
+        }
       }
 
       document.getElementById("trialAdd").addEventListener("click", function (e) {
@@ -661,9 +683,14 @@
 
       var drawer = document.getElementById("drawer");
       var scrim = document.getElementById("scrim");
-      function openCart() { drawer.hidden = false; requestAnimationFrame(function () { drawer.classList.add("open"); scrim.classList.add("open"); }); }
+      function openCart() {
+        drawer.hidden = false;
+        document.body.style.overflow = "hidden";
+        requestAnimationFrame(function () { drawer.classList.add("open"); scrim.classList.add("open"); });
+      }
       function closeCart() {
         drawer.classList.remove("open"); scrim.classList.remove("open");
+        document.body.style.overflow = "";
         setTimeout(function () { drawer.hidden = true; }, 260);
       }
       document.getElementById("cartOpen").addEventListener("click", openCart);
